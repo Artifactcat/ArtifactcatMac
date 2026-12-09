@@ -1,8 +1,9 @@
 // Artifactcat Space indicator: a tiny native menu bar item for yabai.
 //
 // Shows every Space as its number; the focused Space is drawn as a filled
-// rounded tile, Spaces with windows as plain numbers, and empty Spaces as a
-// dot. Clicking a slot focuses that Space through yabai. Displays are
+// rounded tile, Spaces with windows as solid numbers, and empty Spaces as
+// outlined (hollow) numbers. Sized to match the system menu bar icons (the
+// notched menu bar is taller than NSStatusBar.thickness reports). Clicking a slot focuses that Space through yabai. Displays are
 // separated by a wider gap.
 //
 // yabai signals send SIGUSR1 (`pkill -USR1 -x artifactcat-spaces`) on Space,
@@ -217,12 +218,15 @@ final class SpaceIndicator: NSObject {
         try? (text + "\n").write(toFile: path, atomically: true, encoding: .utf8)
     }
 
-    static let slotWidth: CGFloat = 19
-    static let displayGap: CGFloat = 8
-    static let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold)
+    static let slotWidth: CGFloat = 24
+    static let displayGap: CGFloat = 10
+    static let tileHeight: CGFloat = 20
+    static let font = NSFont.monospacedDigitSystemFont(ofSize: 15, weight: .bold)
+    /// Outline width for empty Spaces, as a percentage of the font size.
+    static let outlineWidth: CGFloat = 5
 
     static func makeImage(spaces: [SpaceInfo]) -> (image: NSImage, slots: [(minX: CGFloat, maxX: CGFloat, index: Int)]) {
-        let height = max(NSStatusBar.system.thickness - 4, 16)
+        let height = max(NSStatusBar.system.thickness, tileHeight + 2)
         var slots: [(minX: CGFloat, maxX: CGFloat, index: Int)] = []
         var x: CGFloat = 0
         for (offset, space) in spaces.enumerated() {
@@ -236,9 +240,13 @@ final class SpaceIndicator: NSObject {
             guard let context = NSGraphicsContext.current else { return false }
             for (space, slot) in zip(spaces, slots) {
                 let rect = NSRect(x: slot.minX, y: 0, width: slotWidth, height: height)
-                let label = space.hasFocus || !space.windows.isEmpty ? "\(space.index)" : "·"
-                let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.black]
-                let text = NSAttributedString(string: label, attributes: attributes)
+                var attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.black]
+                if !space.hasFocus && space.windows.isEmpty {
+                    // Positive stroke width draws the outline only.
+                    attributes[.strokeWidth] = outlineWidth
+                    attributes[.strokeColor] = NSColor.black
+                }
+                let text = NSAttributedString(string: "\(space.index)", attributes: attributes)
                 let size = text.size()
                 let textRect = NSRect(x: rect.midX - size.width / 2,
                                       y: rect.midY - size.height / 2,
@@ -246,7 +254,9 @@ final class SpaceIndicator: NSObject {
 
                 if space.hasFocus {
                     // Filled tile with the number knocked out of it.
-                    let tile = NSBezierPath(roundedRect: rect.insetBy(dx: 1.5, dy: 1.5), xRadius: 4, yRadius: 4)
+                    let tileRect = NSRect(x: rect.minX + 1.5, y: rect.midY - tileHeight / 2,
+                                          width: slotWidth - 3, height: tileHeight)
+                    let tile = NSBezierPath(roundedRect: tileRect, xRadius: 5, yRadius: 5)
                     NSColor.black.setFill()
                     tile.fill()
                     context.saveGraphicsState()
