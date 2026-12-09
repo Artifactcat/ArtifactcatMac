@@ -153,6 +153,7 @@ backup_and_copy_file \
 bash "$ROOT/scripts/install-terminal-banner.sh"
 bash "$ROOT/scripts/install-allow-helper.sh"
 bash "$ROOT/scripts/install-space-indicator.sh"
+bash "$ROOT/scripts/install-chess-draw.sh"
 
 # Keep the separate Globe/Fn key available for language switching. This does
 # not change the Caps Lock -> Hyper mapping used by skhd.

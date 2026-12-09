@@ -57,6 +57,24 @@ yabai is built locally and signed ad hoc, so every rebuild
 yabai entry and re-add it in this list afterwards. If macOS names a different permission for
 JankyBorders, approve that one as well.
 
+### Give the Chess.com draw helper permission
+
+The Caps Lock drawing on Chess.com (see HOTKEYS.md) runs as
+`artifactcat-chess-draw`. In the same **System & App Protection Override**
+list, click **+**, press **Command + Shift + G**, and add:
+
+```text
+~/.local/bin/artifactcat-chess-draw
+```
+
+The helper retries every 10 seconds, so it starts on its own once allowed.
+It is built locally and signed ad hoc: `scripts/install-chess-draw.sh` only
+rebuilds it when its source changed (or with `--force`), and after a rebuild
+remove the old entry and add it again. To see what it decides, add
+`ARTIFACTCAT_CHESS_DEBUG=1` under `EnvironmentVariables` in
+`~/Library/LaunchAgents/com.artifactcat.chess-draw.plist`, reload the agent,
+and read `/tmp/artifactcat-chess-draw.err.log`.
+
 ### Partly disable SIP for the scripting addition
 
 Required on macOS 27: there, Space switching (Caps+1…6, Caps+P) and sending
@@ -230,6 +248,8 @@ The installer applies these project files to the live setup:
 ~/.zshrc (Artifactcat allow helper section)
 ~/.local/bin/artifactcat-spaces                        (built from space-indicator/)
 ~/Library/LaunchAgents/com.artifactcat.space-indicator.plist
+~/.local/bin/artifactcat-chess-draw                    (built from chess-draw/)
+~/Library/LaunchAgents/com.artifactcat.chess-draw.plist
 ```
 
 yabai handles tiling, focus, and Spaces; skhd handles the hotkeys.

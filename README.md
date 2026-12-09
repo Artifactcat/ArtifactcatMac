@@ -44,6 +44,9 @@ partly disabling SIP for yabai's scripting addition.
 - `scripts/install-space-indicator.sh` — builds and starts the menu bar
   Space indicator (`~/.local/bin/artifactcat-spaces`, LaunchAgent
   `com.artifactcat.space-indicator`).
+- `scripts/install-chess-draw.sh` — builds and starts the Chess.com draw
+  helper (hold Caps Lock to draw arrows; `~/.local/bin/artifactcat-chess-draw`,
+  LaunchAgent `com.artifactcat.chess-draw`).
 - `scripts/check-yabai-sa.sh` — reports which scripting-addition features
   work on the current macOS build.
 - `scripts/revert-to-aerospace.sh` — undoes the yabai migration and reinstalls

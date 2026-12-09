@@ -109,6 +109,28 @@ lists each Space with its apps; choose a Space to switch to it.
 Non-letter triggers are the workspace numbers, **Space** for Raycast, and
 **Enter** for Ghostty.
 
+## Chess.com: draw with Caps Lock
+
+On a Chess.com tab (Chrome, Brave, Safari, Firefox, Arc or Edge; the
+window title must contain "Chess.com"), Caps Lock also works as the right
+mouse button for drawing on the board:
+
+| Action | Result |
+|---|---|
+| **Hold Caps**, move to another square, **release Caps** | Draw an arrow |
+| **Tap Caps** over a square | Highlight the square (right click) |
+
+Hyper chords are unaffected: pressing any key or clicking while Caps is held
+(Caps+1, Caps+Space, Caps+Tab, ...) cancels the drawing, and the pointer must
+move a few points before an arrow starts. Typing in the game chat works
+normally because Caps never types. Arrows use the default color, because the
+drag is sent without modifier keys. Tapping Caps off the board right-clicks
+there, which opens the browser's context menu. Everywhere else Caps is only
+Hyper.
+
+The `artifactcat-chess-draw` helper (`chess-draw/ArtifactcatChessDraw.swift`)
+implements this, not skhd or Karabiner.
+
 ## If something feels wrong
 
 1. Check that Karabiner's Hyper rule is enabled.
