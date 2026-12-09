@@ -2,8 +2,8 @@
 //
 // Shows every Space as its number; the focused Space is drawn as a filled
 // rounded tile, Spaces with windows as solid numbers, and empty Spaces as
-// outlined (hollow) numbers. Sized to match the system menu bar icons (the
-// notched menu bar is taller than NSStatusBar.thickness reports). Clicking a slot focuses that Space through yabai. Displays are
+// outlined (hollow) numbers. Kept compact: 13 pt digits in 17 pt slots.
+// Clicking a slot focuses that Space through yabai. Displays are
 // separated by a wider gap.
 //
 // yabai signals send SIGUSR1 (`pkill -USR1 -x artifactcat-spaces`) on Space,
@@ -218,10 +218,10 @@ final class SpaceIndicator: NSObject {
         try? (text + "\n").write(toFile: path, atomically: true, encoding: .utf8)
     }
 
-    static let slotWidth: CGFloat = 24
-    static let displayGap: CGFloat = 10
-    static let tileHeight: CGFloat = 20
-    static let font = NSFont.monospacedDigitSystemFont(ofSize: 15, weight: .bold)
+    static let slotWidth: CGFloat = 17
+    static let displayGap: CGFloat = 8
+    static let tileHeight: CGFloat = 17
+    static let font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .bold)
     /// Outline width for empty Spaces, as a percentage of the font size.
     static let outlineWidth: CGFloat = 5
 
@@ -254,9 +254,9 @@ final class SpaceIndicator: NSObject {
 
                 if space.hasFocus {
                     // Filled tile with the number knocked out of it.
-                    let tileRect = NSRect(x: rect.minX + 1.5, y: rect.midY - tileHeight / 2,
-                                          width: slotWidth - 3, height: tileHeight)
-                    let tile = NSBezierPath(roundedRect: tileRect, xRadius: 5, yRadius: 5)
+                    let tileRect = NSRect(x: rect.minX + 1, y: rect.midY - tileHeight / 2,
+                                          width: slotWidth - 2, height: tileHeight)
+                    let tile = NSBezierPath(roundedRect: tileRect, xRadius: 4, yRadius: 4)
                     NSColor.black.setFill()
                     tile.fill()
                     context.saveGraphicsState()
