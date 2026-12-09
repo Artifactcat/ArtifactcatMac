@@ -50,31 +50,35 @@ backup_and_remove() {
   fi
 }
 
-stop_legacy_service() {
-  local command_name="$1"
-  if command -v "$command_name" >/dev/null 2>&1; then
-    "$command_name" --stop-service >/dev/null 2>&1 || true
-  fi
-}
+echo "Switching to yabai + skhd and removing the AeroSpace stack..."
 
-echo "Switching to AeroSpace and removing the legacy Yabai/skhd stack..."
-
-# Stop and detach the previous tiler, hotkey daemon, and custom menu-bar item
-# before replacing their files. Existing paths are moved into this run's
-# backup directory so a failed migration is recoverable.
-stop_legacy_service yabai
-stop_legacy_service skhd
-launchctl bootout "gui/$UID_VALUE/com.asmvik.yabai" >/dev/null 2>&1 || true
-launchctl bootout "gui/$UID_VALUE/com.koekeishiya.skhd" >/dev/null 2>&1 || true
+# Quit AeroSpace and the retired custom menu-bar item before replacing their
+# files. Existing paths are moved into this run's backup directory so a failed
+# migration is recoverable (scripts/revert-to-aerospace.sh restores AeroSpace).
+if /usr/bin/pgrep -x AeroSpace >/dev/null 2>&1; then
+  /usr/bin/osascript -e 'tell application "AeroSpace" to quit' >/dev/null 2>&1 || true
+  for _ in $(seq 1 60); do
+    /usr/bin/pgrep -x AeroSpace >/dev/null 2>&1 || break
+    /bin/sleep 0.05
+  done
+  /usr/bin/killall AeroSpace >/dev/null 2>&1 || true
+fi
 launchctl bootout "gui/$UID_VALUE/com.artifactdog.macos-setup.space-indicator" >/dev/null 2>&1 || true
 
+backup_and_remove "$HOME/.config/aerospace" aerospace
+backup_and_remove "$HOME/.aerospace.toml" aerospace.toml
 backup_and_remove "$HOME/.yabairc" yabairc
-backup_and_remove "$HOME/.config/skhd" skhd
+backup_and_remove "$HOME/.skhdrc" skhdrc
 backup_and_remove "$HOME/.local/bin/artifactdog-space-indicator" artifactdog-space-indicator
-backup_and_remove "$HOME/Library/LaunchAgents/com.asmvik.yabai.plist" com.asmvik.yabai.plist
-backup_and_remove "$HOME/Library/LaunchAgents/com.koekeishiya.skhd.plist" com.koekeishiya.skhd.plist
 backup_and_remove "$HOME/Library/LaunchAgents/com.artifactdog.macos-setup.space-indicator.plist" com.artifactdog.macos-setup.space-indicator.plist
 backup_and_remove "$HOME/Library/Caches/artifactdog-space-indicator-swift" artifactdog-space-indicator-swift
+
+if brew list --cask aerospace >/dev/null 2>&1; then
+  brew uninstall --cask aerospace
+fi
+if brew tap | grep -Fxq 'nikitabobko/tap'; then
+  brew untap nikitabobko/tap >/dev/null 2>&1 || true
+fi
 
 # Migrate an install made under the old Artifactdog name: the helper folder,
 # banner, Karabiner asset, enabled Karabiner rules and .zshrc blocks now use
@@ -104,27 +108,25 @@ if [ -f "$HOME/.zshrc" ] && grep -Fq '# >>> Artifactdog ' "$HOME/.zshrc"; then
     "$HOME/.zshrc"
 fi
 
-for formula in yabai skhd; do
-  if brew list --formula "$formula" >/dev/null 2>&1; then
-    brew uninstall --formula "$formula"
-  fi
-done
-
-# The asmvik/formulae tap is no longer needed unless krp is installed.
-if brew tap | grep -Fxq 'asmvik/formulae'; then
-  if ! brew list --formula krp >/dev/null 2>&1; then
-    brew untap asmvik/formulae >/dev/null 2>&1 || true
-  fi
+# skhd comes from its author's tap. Homebrew refuses formulae from a
+# third-party tap until they are trusted; trust exactly this one.
+brew tap asmvik/formulae
+if brew trust --help >/dev/null 2>&1; then
+  brew trust --formula asmvik/formulae/skhd
 fi
 
 echo "Installing the dependencies listed in Brewfile..."
 bash -n \
   "$ROOT/install.sh" \
-  "$ROOT"/config/aerospace/*.sh \
-  "$ROOT/scripts/install-terminal-banner.sh" \
-  "$ROOT/scripts/install-allow-helper.sh"
+  "$ROOT"/config/yabai/*.sh \
+  "$ROOT/config/yabai/yabairc" \
+  "$ROOT"/scripts/*.sh
 zsh -n "$ROOT/config/zsh/artifactcat-terminal-equalizer.zsh"
 brew bundle --file="$ROOT/Brewfile"
+
+# yabai: pinned upstream commit plus the macOS 27 scripting-addition patches,
+# built through the local Homebrew tap artifactcat/local.
+bash "$ROOT/scripts/install-patched-yabai.sh"
 
 if [ "$(uname -m)" = "arm64" ]; then
   if ! brew list --cask raycast >/dev/null 2>&1; then
@@ -134,7 +136,8 @@ else
   echo "Skipping Raycast Homebrew install on Intel. Install a compatible Raycast build manually if desired."
 fi
 
-backup_and_copy_dir aerospace
+backup_and_copy_dir yabai
+backup_and_copy_dir skhd
 backup_and_copy_dir borders
 backup_and_copy_dir cava
 backup_and_copy_dir ghostty
@@ -145,24 +148,23 @@ backup_and_copy_file \
 
 bash "$ROOT/scripts/install-terminal-banner.sh"
 bash "$ROOT/scripts/install-allow-helper.sh"
+bash "$ROOT/scripts/install-space-indicator.sh"
 
 # Keep the separate Globe/Fn key available for language switching. This does
-# not change the Caps Lock -> Hyper mapping used by AeroSpace.
+# not change the Caps Lock -> Hyper mapping used by skhd.
 defaults write com.apple.HIToolbox AppleFnUsageType -int 1
 
 chmod +x \
   "$HOME/.config/borders/bordersrc" \
-  "$HOME/.config/aerospace/quit-focused-app.sh" \
-  "$HOME/.config/aerospace/open-finder.sh" \
-  "$HOME/.config/aerospace/reload-borders.sh" \
-  "$HOME/.config/aerospace/restart-window-stack.sh" \
-  "$HOME/.config/aerospace/smart-open-ghostty.sh" \
-  "$HOME/.config/aerospace/smart-place-window.sh"
+  "$HOME/.config/yabai/yabairc" \
+  "$HOME"/.config/yabai/*.sh
 
 brew services restart borders
-open -a AeroSpace
+yabai --restart-service >/dev/null 2>&1 || yabai --start-service
+skhd --restart-service >/dev/null 2>&1 || skhd --start-service
 open -a Karabiner-Elements || true
 
 echo
-echo "AeroSpace is active. Existing configs (if any) were moved to: $BACKUP"
-echo "Now read POST-INSTALL.md for the few macOS permission/settings steps."
+echo "yabai and skhd are active. Existing configs (if any) were moved to: $BACKUP"
+echo "Now read POST-INSTALL.md: grant permissions, partly disable SIP and run"
+echo "scripts/install-yabai-sudoers.sh for the scripting addition (Spaces on macOS 27)."

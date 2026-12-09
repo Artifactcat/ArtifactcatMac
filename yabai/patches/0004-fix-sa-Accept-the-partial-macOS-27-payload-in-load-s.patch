@@ -1,0 +1,43 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Artifactcat <artifactcat@localhost>
+Date: Wed, 9 Dec 2026 19:26:49 +0700
+Subject: [PATCH 4/4] fix(sa): Accept the partial macOS 27 payload in --load-sa
+ validation.
+
+On macOS 27 the payload resolves dock.spaces, add_space, remove_space and
+animation_time (attrib 0x4D) but not set_front_window, dppm or move_space.
+--load-sa required OSAX_ATTRIB_ALL, so it exited 1 and posted an
+'unsupported macOS version' notification on every Dock restart although
+space focus/create/destroy and window moves work.
+
+Based on cyanonoob's change in asmvik/yabai#2832, limited to macOS 27.
+---
+ src/sa.m | 15 ++++++++++++++-
+ 1 file changed, 14 insertions(+), 1 deletion(-)
+
+diff --git a/src/sa.m b/src/sa.m
+index 45022b0..c48f736 100644
+--- a/src/sa.m
++++ b/src/sa.m
+@@ -279,7 +279,20 @@ static int scripting_addition_perform_validation(void)
+     }
+ 
+     if (string_equals(version, OSAX_VERSION)) {
+-        if ((attrib & OSAX_ATTRIB_ALL) == OSAX_ATTRIB_ALL) {
++        //
++        // NOTE: on macOS 27 the payload cannot resolve set_front_window (no caller),
++        // dppm (DPDesktopPictureManager was removed) or move_space. Space focus,
++        // create, destroy, animation removal and window moves still work, so do not
++        // report the payload as unsupported for the missing ones.
++        //
++
++        uint32_t required_attrib = OSAX_ATTRIB_ALL;
++        NSOperatingSystemVersion os_version = [[NSProcessInfo processInfo] operatingSystemVersion];
++        if (os_version.majorVersion == 27) {
++            required_attrib &= ~(OSAX_ATTRIB_SET_WINDOW | OSAX_ATTRIB_DPPM | OSAX_ATTRIB_MOV_SPACE);
++        }
++
++        if ((attrib & required_attrib) == required_attrib) {
+             notify("scripting-addition", "payload v%s", version);
+             return 0;
+         }

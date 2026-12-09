@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Artifactcat yabai configuration. yabai runs this file at startup; restart
+# the service to apply changes: yabai --restart-service
+
+CONFIG_DIR="$HOME/.config/yabai"
+
+# Scripting addition: instant Space switching, Space creation and moving
+# Spaces between displays. It needs SIP partly disabled and the sudoers rule
+# from scripts/install-yabai-sudoers.sh; without them both lines are no-ops.
+yabai -m signal --add label=artifactcat-load-sa event=dock_did_restart action="sudo -n yabai --load-sa"
+if sudo -n yabai --load-sa 2>/dev/null; then
+  yabai -m config skip_window_focus_animation off
+else
+  # SIP-enabled fallback for skipping the Space animation on app focus.
+  yabai -m config skip_window_focus_animation on
+fi
+
+# BSP layout. New windows are inserted at the focused pane as its second
+# child (right/below). split_type starts as left/right; bsp-split-policy.sh
+# then keeps it opposite to the focused pane's parent split. Trees are never
+# auto-balanced, mirroring the old AeroSpace "no normalization" policy.
+yabai -m config layout bsp
+yabai -m config window_insertion_point focused
+yabai -m config window_placement second_child
+yabai -m config split_type vertical
+yabai -m config split_ratio 0.5
+yabai -m config auto_balance off
+
+# 12px inner/side/bottom gaps and a 7px top gap under the native menu bar.
+yabai -m config top_padding 7
+yabai -m config bottom_padding 12
+yabai -m config left_padding 12
+yabai -m config right_padding 12
+yabai -m config window_gap 12
+
+# Mouse focus stays off; the pointer never moves on its own.
+yabai -m config focus_follows_mouse off
+yabai -m config mouse_follows_focus off
+
+# Window rules, applied in order. Ghostty is always tiled (its launcher
+# preselects the split); utility panels float. Ordinary standard windows are
+# tiled by yabai's default management.
+yabai -m rule --add label=artifactcat-ghostty app='^Ghostty$' manage=on
+yabai -m rule --add label=artifactcat-utility-panels app='^(System Settings|Calculator|Karabiner-Elements|Raycast)$' manage=off
+yabai -m rule --apply
+
+# Keep the BSP split policy in step with focus for every application.
+for event in window_focused application_front_switched window_destroyed space_changed display_changed; do
+  yabai -m signal --add label="artifactcat-bsp-$event" event="$event" action="bash '$CONFIG_DIR/bsp-split-policy.sh'"
+done
+
+# Redraw the menu bar Space indicator (space-indicator/) whenever Spaces,
+# windows, apps or displays change.
+for event in space_changed space_created space_destroyed display_added display_removed display_changed \
+             window_created window_destroyed window_minimized window_deminimized \
+             application_launched application_terminated application_visible application_hidden \
+             mission_control_exit system_woke; do
+  yabai -m signal --add label="artifactcat-spaces-$event" event="$event" action="/usr/bin/pkill -USR1 -x artifactcat-spaces"
+done
+
+# Six Spaces for Caps+1..6 (scripting addition only).
+bash "$CONFIG_DIR/ensure-spaces.sh" || true
+
+echo "Artifactcat yabai configuration loaded."

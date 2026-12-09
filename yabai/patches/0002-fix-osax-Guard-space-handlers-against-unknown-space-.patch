@@ -1,0 +1,96 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LCS-Dev <xtremexspc@gmail.com>
+Date: Sat, 26 Sep 2026 15:03:02 +0200
+Subject: [PATCH 2/4] fix(osax): Guard space handlers against unknown space
+ ids.
+
+- Return early when SLSCopyManagedDisplayForSpace yields no display, which previously aborted the Dock inside SLSManagedDisplayGetCurrentSpace.
+
+- Skip add_space and remove_space when the Dock has no matching space or display space instead of calling them with nil.
+
+- Skip spaces without a display while resolving a display space by uuid.
+---
+ src/osax/payload.m | 32 +++++++++++++++++++++++++++-----
+ 1 file changed, 27 insertions(+), 5 deletions(-)
+
+diff --git a/src/osax/payload.m b/src/osax/payload.m
+index 6229c62..4451e4f 100644
+--- a/src/osax/payload.m
++++ b/src/osax/payload.m
+@@ -434,6 +434,8 @@ static inline id display_space_for_display_uuid(CFStringRef display_uuid)
+             id display_source_space = get_ivar_value(display_space, "_currentSpace");
+             uint64_t sid = get_space_id(display_source_space);
+             CFStringRef uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), sid);
++            if (!uuid) continue;
++
+             bool match = CFEqual(uuid, display_uuid);
+             CFRelease(uuid);
+             if (match) {
+@@ -473,10 +475,17 @@ static void do_space_move(char *message)
+     unpack(focus_dest_space);
+ 
+     CFStringRef source_display_uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), source_space_id);
++    if (!source_display_uuid) return;
++
++    CFStringRef dest_display_uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), dest_space_id);
++    if (!dest_display_uuid) {
++        CFRelease(source_display_uuid);
++        return;
++    }
++
+     id source_space = space_for_display_with_id(source_display_uuid, source_space_id);
+     id source_display_space = display_space_for_display_uuid(source_display_uuid);
+ 
+-    CFStringRef dest_display_uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), dest_space_id);
+     id dest_space = space_for_display_with_id(dest_display_uuid, dest_space_id);
+     unsigned dest_display_id = ((unsigned (*)(id, SEL, id)) objc_msgSend)(dock_spaces, @selector(displayIDForSpace:), dest_space);
+     id dest_display_space = display_space_for_display_uuid(dest_display_uuid);
+@@ -524,11 +533,18 @@ static void do_space_destroy(char *message)
+     unpack(space_id);
+ 
+     CFStringRef display_uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), space_id);
++    if (!display_uuid) return;
++
+     uint64_t active_space_id = SLSManagedDisplayGetCurrentSpace(SLSMainConnectionID(), display_uuid);
+ 
+     id space = space_for_display_with_id(display_uuid, space_id);
+     id display_space = display_space_for_display_uuid(display_uuid);
+ 
++    if (space == nil || display_space == nil) {
++        CFRelease(display_uuid);
++        return;
++    }
++
+     dispatch_sync(dispatch_get_main_queue(), ^{
+         ((remove_space_call) remove_space_fp)(space, display_space, dock_spaces, space_id, space_id);
+     });
+@@ -550,12 +566,16 @@ static void do_space_create(char *message)
+     unpack(space_id);
+ 
+     CFStringRef __block display_uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), space_id);
++    if (!display_uuid) return;
++
+     dispatch_sync(dispatch_get_main_queue(), ^{
+-        id new_space = macOSSequoia
+-                     ? [[objc_getClass("ManagedSpace") alloc] init]
+-                     : [[objc_getClass("Dock.ManagedSpace") alloc] init];
+         id display_space = display_space_for_display_uuid(display_uuid);
+-        asm__call_add_space(new_space, display_space, add_space_fp);
++        if (display_space != nil) {
++            id new_space = macOSSequoia
++                         ? [[objc_getClass("ManagedSpace") alloc] init]
++                         : [[objc_getClass("Dock.ManagedSpace") alloc] init];
++            asm__call_add_space(new_space, display_space, add_space_fp);
++        }
+         CFRelease(display_uuid);
+     });
+ }
+@@ -590,6 +610,8 @@ static void do_space_focus(char *message)
+ 
+     if (dest_space_id) {
+         CFStringRef dest_display = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), dest_space_id);
++        if (!dest_display) return;
++
+         id source_space = current_space_for_display(dest_display, dest_space_id);
+         uint64_t source_space_id = get_space_id(source_space);
+ 

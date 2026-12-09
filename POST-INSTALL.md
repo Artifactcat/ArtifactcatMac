@@ -11,10 +11,12 @@ From this folder:
 ./install.sh
 ```
 
-The installer installs dependencies from `Brewfile`, backs up existing
-managed files to the printed backup folder, applies the repository config, and
-keeps the native macOS menu bar. It removes the old Yabai/skhd and custom
-Space-indicator files when they are present.
+The installer installs dependencies from `Brewfile` (yabai is built from
+source, which needs the Xcode command-line tools), backs up existing managed
+files to the printed backup folder, applies the repository config, starts
+yabai and skhd as login services, and keeps the native macOS menu bar. It quits
+and uninstalls AeroSpace and removes the old custom Space-indicator files when
+they are present.
 
 ## 2. Complete the required macOS steps
 
@@ -27,17 +29,79 @@ enable:
 
 Caps is now the Linux-style **Super/Hyper** key. Grant Karabiner any
 permissions macOS asks for, including its Accessibility/Input Monitoring or
-driver prompts.
+driver prompts. skhd turns Caps + key into yabai commands; Karabiner keeps
+only the Hyper key itself, the Caps+Tab layer, and the Caps+M macro.
 
-### Give AeroSpace and JankyBorders permission
+### Give yabai, skhd and JankyBorders permission
 
-Open **System Settings → Privacy & Security** and enable **AeroSpace** in the
-permission panel macOS shows for it—usually **Accessibility**, or
-**Device Control and Data Access** on some macOS builds. If macOS names a
-different permission for JankyBorders, approve that one as well.
+Open **System Settings → Privacy & Security → System & App Protection
+Override** (called **Accessibility** before macOS 27; on macOS 27 the
+Accessibility panel only lists assistive apps such as screen readers). Click
+**+**, choose **yabai** and **skhd** under **Recently Requested** (they ask
+for access each time their service starts), or use **Choose App…** with
+**Command + Shift + G** and these paths:
 
-No SIP change is required. This setup has no Yabai scripting addition, skhd
-daemon, or custom native Space indicator.
+```text
+/opt/homebrew/bin/yabai
+/opt/homebrew/bin/skhd
+```
+
+Allow each to control your entire Mac, then restart them:
+
+```bash
+bash ~/.config/yabai/restart-window-stack.sh
+```
+
+yabai is built locally and signed ad hoc, so every rebuild
+(`scripts/install-patched-yabai.sh`) is a new binary to macOS: remove the old
+yabai entry and re-add it in this list afterwards. If macOS names a different permission for
+JankyBorders, approve that one as well.
+
+### Partly disable SIP for the scripting addition
+
+Required on macOS 27: there, Space switching (Caps+1…6, Caps+P) and sending
+windows to Spaces (Caps+Tab+1…6) only work through yabai's scripting
+addition, because macOS 27.3 ignores yabai's SIP-enabled routes. On older
+macOS this step is optional: it adds instant Space switching, creates the six
+Spaces automatically, and lets Caps+Tab+D move a Space to another display (not
+available on macOS 27 yet).
+
+1. Shut down. Hold the power button until **Loading startup options** appears,
+   choose **Options → Continue**, then **Utilities → Terminal**, and run:
+
+   ```text
+   csrutil enable --without fs --without debug --without nvram
+   ```
+
+2. Restart into macOS normally, then (Apple Silicon only) run and restart again:
+
+   ```bash
+   sudo nvram boot-args=-arm64e_preview_abi
+   ```
+
+3. Allow yabai to load the addition without a password prompt:
+
+   ```bash
+   bash scripts/install-yabai-sudoers.sh
+   bash ~/.config/yabai/restart-window-stack.sh
+   ```
+
+Rerun `scripts/install-yabai-sudoers.sh` after every yabai rebuild: the rule
+is pinned to the binary's checksum. To undo all of this, see
+`scripts/revert-to-aerospace.sh`.
+
+Check what the addition can actually do on this macOS build:
+
+```bash
+bash scripts/check-yabai-sa.sh
+```
+
+Unpatched yabai (`HEAD-b96339d`) reports every feature as MISSING on macOS
+27.3. The patched build from `scripts/install-patched-yabai.sh` should report
+Space list access, create/destroy Spaces and animation removal (attrib 0x4D);
+the other three do not exist in the macOS 27 Dock. When upstream ships macOS 27
+support, switch back with `brew uninstall yabai && brew install
+asmvik/formulae/yabai`, then rerun the sudoers script and this check.
 
 ### Keep Globe for language switching
 
@@ -47,14 +111,22 @@ Keyboard → Press Globe key to** and choose **Change Input Source**, then log
 out and back in if macOS has not applied the change yet. This setting is
 independent of the Caps Lock Hyper mapping.
 
-## 3. Prepare displays
+## 3. Prepare Spaces and displays
 
-AeroSpace workspaces are virtual workspaces, so they do not require creating
-six native Spaces in Mission Control. Keep **Displays have separate Spaces**
-enabled for standard macOS display behavior.
+yabai uses native macOS Spaces for Caps+1…6. With the scripting addition they
+are created automatically; otherwise open Mission Control once and add
+desktops until there are six. Keep **Displays have separate Spaces** enabled
+and **Automatically rearrange Spaces based on most recent use** disabled
+(System Settings → Desktop & Dock), so Space numbers stay stable.
 
-The native macOS menu bar remains enabled. No extra menu-bar helper is
-installed.
+The native macOS menu bar remains enabled. The Artifactcat Space indicator
+sits in it, showing Spaces 1–6: the current one as a filled tile, Spaces with
+windows as numbers, empty Spaces as dots. Click a number to switch. If it
+shows `–`, yabai is not running. To see what it currently displays:
+
+```bash
+cat /tmp/artifactcat-spaces-$(id -u).state
+```
 
 ## 4. Transparent terminal
 
@@ -110,27 +182,29 @@ Dock itself.
 ## 5. Verify the setup
 
 ```bash
-aerospace --version
+yabai --version
+skhd --version
 borders --version
-aerospace list-windows --all
-aerospace list-workspaces --all
-aerospace reload-config
-brew services restart borders
+csrutil status
+yabai -m query --spaces
+yabai -m query --windows --space
+bash ~/.config/yabai/restart-window-stack.sh
 ```
 
 Open Ghostty with **Caps + Enter** several times. The first two windows should
 be side by side; each later window should split the currently focused pane on
 the opposite axis, producing the alternating BSP/grid effect. The launcher
 serializes rapid presses so a burst does not repeat the same orientation.
+Other apps follow the same split policy through yabai's focus signals.
 
 **Caps + Tab + E** toggles floating/tiled layout; physical **Caps + Shift + E**
 is an alternate path for that toggle. The separate Globe/Fn key remains
 available for the macOS input-source and emoji behavior configured in System
 Settings.
 
-Apps opened from Finder, the Dock, or their own menus are handled by the same
-new-window callback. Normal app windows are forced into the tiling tree and
-placed beside the focused pane; System Settings, Calculator,
+Apps opened from Finder, the Dock, or their own menus are tiled by yabai and
+split the focused pane by the same rule. Dialogs and other non-standard
+windows stay floating (yabai's default), and System Settings, Calculator,
 Karabiner-Elements, and Raycast stay floating by design.
 
 Equal 12px inner and side/bottom gaps and a 7px top gap remain in effect.
@@ -141,13 +215,9 @@ JankyBorders draws the colored 7px active/inactive outlines.
 The installer applies these project files to the live setup:
 
 ```text
-~/.config/aerospace/aerospace.toml
-~/.config/aerospace/quit-focused-app.sh
-~/.config/aerospace/open-finder.sh
-~/.config/aerospace/reload-borders.sh
-~/.config/aerospace/restart-window-stack.sh
-~/.config/aerospace/smart-open-ghostty.sh
-~/.config/aerospace/smart-place-window.sh
+~/.config/yabai/yabairc
+~/.config/yabai/*.sh          (split policy, launcher, close/quit, resize, ...)
+~/.config/skhd/skhdrc
 ~/.config/borders/bordersrc
 ~/.config/cava/config
 ~/.config/ghostty/config
@@ -155,10 +225,20 @@ The installer applies these project files to the live setup:
 ~/.config/artifactcat/terminal-equalizer.zsh
 ~/.local/bin/artifactcat-terminal-banner
 ~/.zshrc (Artifactcat allow helper section)
+~/.local/bin/artifactcat-spaces                        (built from space-indicator/)
+~/Library/LaunchAgents/com.artifactcat.space-indicator.plist
 ```
 
-AeroSpace handles tiling, focus, workspaces, and hotkeys. JankyBorders is a
-separate visual layer for the colored borders. Ghostty supplies the transparent
-terminal styling. The current workspaces are AeroSpace virtual workspaces, not
-native macOS Spaces; a tiny inactive-window corner can therefore remain
-visible on some macOS versions.
+yabai handles tiling, focus, and Spaces; skhd handles the hotkeys.
+JankyBorders is a separate visual layer for the colored borders. Ghostty
+supplies the transparent terminal styling.
+
+## Going back to AeroSpace
+
+```bash
+bash scripts/revert-to-aerospace.sh
+```
+
+It reinstalls the AeroSpace setup from the `aerospace-baseline` git tag and
+then lists the manual steps: removing the sudoers rule and boot argument and
+re-enabling SIP from Recovery with `csrutil enable`.

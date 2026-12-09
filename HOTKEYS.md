@@ -5,8 +5,10 @@ Lock into the Hyper modifier:
 
 `Control + Option + Command`
 
-AeroSpace owns tiling, focus, workspaces, and these bindings. The native macOS
-menu bar remains enabled. Raycast keeps its own **Caps + Space** binding.
+yabai owns tiling, focus, and Spaces; skhd owns these bindings
+(`~/.config/skhd/skhdrc`). Karabiner only provides the Caps Lock Hyper key,
+the Caps+Tab layer, and the Caps+M macro. The native macOS menu bar remains
+enabled. Raycast keeps its own **Caps + Space** binding.
 
 Caps + M types `meow` with the English input source and `мяу` with the
 standard Russian input source. Hold Caps first; the Tab/Shift layer is excluded.
@@ -25,7 +27,7 @@ original Caps+Shift combinations remain available as an alternate path.
 |---|---|
 | **Caps + W** | Close the focused window; quit the app if it was that app's last window |
 | **Caps + Q** | Quit the application owning the focused window |
-| **Caps + F** | AeroSpace fullscreen with border clearance, without creating a separate macOS Space |
+| **Caps + F** | yabai zoom-fullscreen with border clearance, without creating a separate macOS Space |
 | **Caps + Tab + F** | Native macOS fullscreen; removes the title bar and fills the display |
 | **Caps + Tab + E** | Toggle floating / tiled |
 | **Caps + Enter** | Open a new Ghostty window with smart alternating BSP placement |
@@ -33,8 +35,8 @@ original Caps+Shift combinations remain available as an alternate path.
 | **Caps + Space** | Open Raycast (Raycast-owned binding) |
 | **Caps + M** | Type `meow` in English / `мяу` in Russian (Karabiner-owned; no Enter) |
 
-W is the normal close action. When it closes an app's last known window,
-AeroSpace also quits that app, preventing headless terminal processes from
+W is the normal close action. When it targets an app's last window, the
+close script quits that app instead, preventing headless terminal processes from
 accumulating. Ghostty's close confirmation is disabled because this is an
 intentional terminal-close workflow; running processes in that terminal are
 terminated immediately. Q is the explicit whole-application quit action.
@@ -56,45 +58,52 @@ it active.
 | **Caps + L** | Focus right |
 | **Caps + Tab + I/J/K/L** | Move the focused window up / left / down / right |
 
-The Ghostty launcher is deliberately BSP-like. The first two terminals create
-a left/right root. After that, the new terminal is split inside whichever pane
-was focused, using the opposite axis of that pane's parent. Therefore a
-focused left or right pane gets its new terminal below it; the next launch
-alternates to the other axis inside the newly focused pane. A lock and a short
-window-appearance wait make rapid Caps+Enter presses serialize instead of
-repeating the same split.
+yabai runs a BSP layout. The first two windows on a Space create a
+left/right root. After that, a new window is split inside whichever pane is
+focused, using the opposite axis of that pane's parent. Therefore a focused
+left or right pane gets its new window below it; the next window alternates
+to the other axis inside the newly focused pane. Moving a window (Caps+Tab+
+I/J/K/L) warps it to that side of the tree.
 
-Other applications opened outside Caps+Enter pass through AeroSpace's
-new-window callback: ordinary windows are forced into the tiling tree, then
-Finder and similar apps receive the same focused-pane placement pass.
+This policy applies to every app, not only Ghostty: yabai's focus signals keep
+the next split direction in step with the focused pane. The Ghostty launcher
+also sets it explicitly, and a lock plus a short window-appearance wait make
+rapid Caps+Enter presses serialize instead of repeating the same split.
 System Settings, Calculator, Karabiner-Elements, and Raycast remain
 intentionally floating because they are utility panels rather than workspace
 windows.
 
-## Workspaces and monitors
+## Spaces and displays
 
-AeroSpace uses its own virtual workspaces. The number bindings focus or move
-windows to workspaces 1–6; the native macOS menu bar stays untouched and no
-custom Space indicator is used.
+yabai uses native macOS Spaces (Mission Control desktops), numbered 1–6
+across all displays. With the scripting addition loaded, switching is instant
+and missing Spaces are created automatically. On macOS 27 the addition (and
+the patched yabai build) is required for switching and sending windows to
+Spaces at all; on older macOS it only removes the slide animation and creates
+the six Spaces.
+The menu bar shows every Space: the current one as a filled tile, Spaces
+with windows as their number, empty Spaces as a dot. Click a number to switch
+to that Space.
 
 | Hotkey | Action |
 |---|---|
-| **Caps + 1…6** | Focus AeroSpace workspace 1–6 |
-| **Caps + Tab + 1…6** | Send the focused window to workspace 1–6 |
-| **Caps + P** | Switch to the previous workspace |
+| **Caps + 1…6** | Focus Space 1–6 |
+| **Caps + Tab + 1…6** | Send the focused window to Space 1–6 |
+| **Caps + P** | Switch to the previously focused Space |
 | **Caps + D** | Move the focused window to the next display and focus it |
-| **Caps + Tab + D** | Move the current workspace to the next display |
+| **Caps + Tab + D** | Move the current Space to the next display (scripting addition; not available on macOS 27 yet) |
 
 ## Layout and resizing
 
 | Hotkey | Action |
 |---|---|
 | **Caps + B** | Balance tile sizes |
-| **Caps + T** | Cycle tile orientation |
-| **Caps + A** | Restore the regular tile layout |
+| **Caps + T** | Flip the split axis of the focused pane's parent |
+| **Caps + A** | Restore the BSP layout on the current Space |
 | **Caps + S** | Enter resize mode |
-| **I/J/K/L** in resize mode | Resize up / left / down / right |
-| **S / B** in resize mode | Adjust the focused split smaller / bigger |
+| **I / K** in resize mode | Make the window shorter / taller |
+| **J / L** in resize mode | Make the window narrower / wider |
+| **S / B** in resize mode | Shrink / grow along the focused pane's split axis |
 | **R** in resize mode | Return to normal mode |
 
 Non-letter triggers are the workspace numbers, **Space** for Raycast, and
@@ -103,19 +112,19 @@ Non-letter triggers are the workspace numbers, **Space** for Raycast, and
 ## If something feels wrong
 
 1. Check that Karabiner's Hyper rule is enabled.
-2. Check that **AeroSpace** is enabled under **System Settings → Privacy &
-   Security → Device Control and Data Access** (called **Accessibility** on
-   older macOS versions).
-3. Check AeroSpace's state:
+2. Check that **yabai** and **skhd** are enabled under **System Settings →
+   Privacy & Security → System & App Protection Override** (called
+   **Accessibility** before macOS 27). A yabai rebuild needs this again.
+3. Check yabai's state and logs:
 
    ```bash
-   aerospace list-windows --all
-   aerospace list-workspaces --all
+   yabai -m query --spaces
+   yabai -m query --windows --space
+   tail /tmp/yabai_$USER.err.log /tmp/skhd_$USER.err.log
    ```
 
-4. Reload the manager and borders:
+4. Restart yabai, skhd, and borders together:
 
    ```bash
-   aerospace reload-config
-   brew services restart borders
+   bash ~/.config/yabai/restart-window-stack.sh
    ```

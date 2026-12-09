@@ -1,0 +1,75 @@
+# Artifactcat skhd bindings for yabai.
+#
+# Karabiner turns physical Caps Lock into Hyper = ctrl + alt + cmd, and the
+# Caps+Tab layer adds shift while Tab is held. skhd's own "hyper" keyword
+# means cmd+shift+alt+ctrl, so the modifiers are spelled out here.
+# Physical Command shortcuts are never bound.
+#
+# Not bound here on purpose: Caps+Space (Raycast) and Caps+M (Karabiner macro).
+# skhd reloads this file automatically when it changes.
+
+:: default
+:: resize
+
+# Focus (falls through to the neighbouring display at the edge)
+ctrl + alt + cmd - i : yabai -m window --focus north || yabai -m display --focus north
+ctrl + alt + cmd - j : yabai -m window --focus west  || yabai -m display --focus west
+ctrl + alt + cmd - k : yabai -m window --focus south || yabai -m display --focus south
+ctrl + alt + cmd - l : yabai -m window --focus east  || yabai -m display --focus east
+
+# Move windows (Caps+Tab layer, or physical Caps+Shift)
+ctrl + alt + cmd + shift - i : yabai -m window --warp north; bash ~/.config/yabai/bsp-split-policy.sh
+ctrl + alt + cmd + shift - j : yabai -m window --warp west;  bash ~/.config/yabai/bsp-split-policy.sh
+ctrl + alt + cmd + shift - k : yabai -m window --warp south; bash ~/.config/yabai/bsp-split-policy.sh
+ctrl + alt + cmd + shift - l : yabai -m window --warp east;  bash ~/.config/yabai/bsp-split-policy.sh
+
+# Spaces (numbers are the one intentional non-letter shortcut exception)
+ctrl + alt + cmd - 1 : yabai -m space --focus 1
+ctrl + alt + cmd - 2 : yabai -m space --focus 2
+ctrl + alt + cmd - 3 : yabai -m space --focus 3
+ctrl + alt + cmd - 4 : yabai -m space --focus 4
+ctrl + alt + cmd - 5 : yabai -m space --focus 5
+ctrl + alt + cmd - 6 : yabai -m space --focus 6
+
+# Send the focused window to a Space (same number map, Caps+Tab layer); the
+# menu bar indicator is poked because yabai has no event for this move.
+ctrl + alt + cmd + shift - 1 : yabai -m window --space 1; /usr/bin/pkill -USR1 -x artifactcat-spaces
+ctrl + alt + cmd + shift - 2 : yabai -m window --space 2; /usr/bin/pkill -USR1 -x artifactcat-spaces
+ctrl + alt + cmd + shift - 3 : yabai -m window --space 3; /usr/bin/pkill -USR1 -x artifactcat-spaces
+ctrl + alt + cmd + shift - 4 : yabai -m window --space 4; /usr/bin/pkill -USR1 -x artifactcat-spaces
+ctrl + alt + cmd + shift - 5 : yabai -m window --space 5; /usr/bin/pkill -USR1 -x artifactcat-spaces
+ctrl + alt + cmd + shift - 6 : yabai -m window --space 6; /usr/bin/pkill -USR1 -x artifactcat-spaces
+
+# Previous Space
+ctrl + alt + cmd - p : yabai -m space --focus recent
+
+# Displays: D means display. Both commands cycle through connected displays.
+ctrl + alt + cmd - d : bash ~/.config/yabai/move-window-to-next-display.sh
+ctrl + alt + cmd + shift - d : yabai -m space --display next || yabai -m space --display first
+
+# Fullscreen: yabai zoom keeps the padding for JankyBorders and stays on the
+# current Space; native fullscreen removes the title bar on its own Space.
+ctrl + alt + cmd - f : yabai -m window --toggle zoom-fullscreen
+ctrl + alt + cmd + shift - f : yabai -m window --toggle native-fullscreen
+
+# Layout (commands that reshape the tree refresh the next split direction)
+ctrl + alt + cmd + shift - e : yabai -m window --toggle float; bash ~/.config/yabai/bsp-split-policy.sh
+ctrl + alt + cmd - t : yabai -m window --toggle split; bash ~/.config/yabai/bsp-split-policy.sh
+ctrl + alt + cmd - a : yabai -m space --layout bsp; bash ~/.config/yabai/bsp-split-policy.sh
+ctrl + alt + cmd - b : yabai -m space --balance
+
+# Windows and apps
+ctrl + alt + cmd - w : bash ~/.config/yabai/close-window.sh
+ctrl + alt + cmd - q : bash ~/.config/yabai/quit-focused-app.sh
+ctrl + alt + cmd - return : bash ~/.config/yabai/smart-open-ghostty.sh
+ctrl + alt + cmd - n : bash ~/.config/yabai/open-finder.sh
+
+# Resize mode: Caps+S enters, R returns. Unbound keys pass through.
+ctrl + alt + cmd - s ; resize
+resize < j : bash ~/.config/yabai/resize-window.sh width -50
+resize < i : bash ~/.config/yabai/resize-window.sh height -50
+resize < k : bash ~/.config/yabai/resize-window.sh height +50
+resize < l : bash ~/.config/yabai/resize-window.sh width +50
+resize < s : bash ~/.config/yabai/resize-window.sh smart -50
+resize < b : bash ~/.config/yabai/resize-window.sh smart +50
+resize < r ; default
