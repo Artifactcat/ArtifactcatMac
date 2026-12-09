@@ -121,7 +121,8 @@ and **Automatically rearrange Spaces based on most recent use** disabled
 
 The native macOS menu bar remains enabled. The Artifactcat Space indicator
 sits in it, showing Spaces 1–6: the current one as a filled tile, Spaces with
-windows as numbers, empty Spaces as dots. Click a number to switch. If it
+windows as numbers, empty Spaces as dots. Click it for a menu listing each
+Space with its apps; choose one to switch. If it
 shows `–`, yabai is not running. To see what it currently displays:
 
 ```bash

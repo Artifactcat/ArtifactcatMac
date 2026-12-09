@@ -82,8 +82,8 @@ the patched yabai build) is required for switching and sending windows to
 Spaces at all; on older macOS it only removes the slide animation and creates
 the six Spaces.
 The menu bar shows every Space: the current one as a filled tile, Spaces
-with windows as their number, empty Spaces as a dot. Click a number to switch
-to that Space.
+with windows as their number, empty Spaces as a dot. Click it for a menu that
+lists each Space with its apps; choose a Space to switch to it.
 
 | Hotkey | Action |
 |---|---|

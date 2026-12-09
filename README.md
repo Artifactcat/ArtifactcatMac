@@ -81,8 +81,8 @@ partly disabling SIP for yabai's scripting addition.
   `scripts/install-yabai-sudoers.sh` and re-add yabai in System Settings.
 - A small native menu bar item (`space-indicator/`, built by
   `scripts/install-space-indicator.sh`) shows all Spaces: the current one as a
-  filled tile, Spaces with windows as numbers, empty ones as dots; click to
-  switch. yabai signals redraw it instantly, and it needs no permissions.
+  filled tile, Spaces with windows as numbers, empty ones as dots. Clicking it
+  opens a menu of Spaces and their apps; choose one to switch. yabai signals redraw it instantly, and it needs no permissions.
 - The `allow` helper only removes `com.apple.quarantine` from an explicitly
   supplied path; it does not bypass malware detection or privacy permissions.
 - The current layout uses 12px inner/side/bottom gaps, a 7px top gap, and 7px

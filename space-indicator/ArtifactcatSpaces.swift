@@ -2,17 +2,17 @@
 //
 // Shows every Space as its number; the focused Space is drawn as a filled
 // rounded tile, Spaces with windows as numbers, and empty Spaces as a round
-// dot. Kept compact: 13 pt digits in 17 pt slots.
-// Clicking a slot focuses that Space through yabai. Displays are
-// separated by a wider gap.
+// dot. Kept compact: 13 pt digits in 17 pt slots. Displays are separated by
+// a wider gap. Clicking opens a menu that lists each Space with its apps;
+// choosing one focuses that Space through yabai.
 //
 // yabai signals send SIGUSR1 (`pkill -USR1 -x artifactcat-spaces`) on Space,
 // window, app and display events; a slow poll catches anything without an
 // event. yabai hears about a Space switch only when macOS announces it, 70-150
 // ms late, so the helper also reads the active Space id from the window server
 // (SkyLight, the private framework yabai uses; a local cached read) every 30 ms
-// and redraws from its last Space list the moment it changes. The image is a template, so it follows the light
-// or dark menu bar automatically.
+// and redraws from its last Space list the moment it changes. The image is a
+// template, so it follows the light or dark menu bar automatically.
 //
 // Build: swiftc -O -swift-version 5 ArtifactcatSpaces.swift -o artifactcat-spaces
 
@@ -29,6 +29,13 @@ struct SpaceInfo: Decodable, Equatable {
         case id, index, display, windows
         case hasFocus = "has-focus"
     }
+}
+
+struct WindowInfo: Decodable {
+    let id: Int
+    let pid: Int32
+    let app: String
+    let space: Int
 }
 
 struct YabaiClient {
@@ -57,6 +64,42 @@ struct YabaiClient {
         guard let decoded = try? JSONDecoder().decode([SpaceInfo].self, from: data) else { return nil }
         return decoded.sorted { $0.index < $1.index }
     }
+
+    func queryWindows() -> [WindowInfo] {
+        guard let data = run(["-m", "query", "--windows"]) else { return [] }
+        return (try? JSONDecoder().decode([WindowInfo].self, from: data)) ?? []
+    }
+}
+
+/// One menu row: a Space and the apps on it, in yabai's window order, with
+/// window counts.
+struct SpaceSummary {
+    let space: SpaceInfo
+    let apps: [(name: String, pid: Int32, count: Int)]
+
+    var appText: String {
+        apps.map { $0.count > 1 ? "\($0.name) ×\($0.count)" : $0.name }.joined(separator: ", ")
+    }
+
+    static func build(spaces: [SpaceInfo], windows: [WindowInfo]) -> [SpaceSummary] {
+        let byId = Dictionary(windows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return spaces.map { space in
+            var apps: [(name: String, pid: Int32, count: Int)] = []
+            for id in space.windows {
+                guard let window = byId[id] else { continue }
+                if let at = apps.firstIndex(where: { $0.name == window.app }) {
+                    apps[at].count += 1
+                } else {
+                    apps.append((window.app, window.pid, 1))
+                }
+            }
+            // The app with the most windows first (its icon leads the row).
+            let ordered = apps.enumerated().sorted {
+                $0.element.count != $1.element.count ? $0.element.count > $1.element.count : $0.offset < $1.offset
+            }.map { $0.element }
+            return SpaceSummary(space: space, apps: ordered)
+        }
+    }
 }
 
 /// The window server's id of the active Space, read from SkyLight. nil if the
@@ -80,13 +123,11 @@ struct ActiveSpaceReader {
     }
 }
 
-final class SpaceIndicator: NSObject {
+final class SpaceIndicator: NSObject, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let yabai = YabaiClient()
     private let workQueue = DispatchQueue(label: "artifactcat.spaces.query")
     private var spaces: [SpaceInfo] = []
-    private var slots: [(minX: CGFloat, maxX: CGFloat, index: Int)] = []
-    private var imageWidth: CGFloat = 0
     private var refreshPending = false
     private var refreshAgain = false
     private var signalSource: DispatchSourceSignal?
@@ -98,12 +139,12 @@ final class SpaceIndicator: NSObject {
     override init() {
         super.init()
 
-        if let button = statusItem.button {
-            button.target = self
-            button.action = #selector(clicked(_:))
-            button.sendAction(on: [.leftMouseUp])
-            button.imagePosition = .imageOnly
-        }
+        statusItem.button?.imagePosition = .imageOnly
+        // A click opens the Spaces menu; it is rebuilt each time it opens.
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        menu.delegate = self
+        statusItem.menu = menu
 
         // SIGUSR1 from yabai signals: refresh now, and once more shortly after,
         // because some changes (a window sent to another Space) land a moment
@@ -194,15 +235,11 @@ final class SpaceIndicator: NSObject {
             button.title = "–"
             button.setAccessibilityLabel("Spaces unavailable")
             SpaceIndicator.writeState("Spaces unavailable")
-            slots = []
             return
         }
         button.title = ""
 
-        let drawing = SpaceIndicator.makeImage(spaces: spaces)
-        slots = drawing.slots
-        imageWidth = drawing.image.size.width
-        button.image = drawing.image
+        button.image = SpaceIndicator.makeImage(spaces: spaces)
 
         let focused = spaces.first { $0.hasFocus }?.index
         let occupied = spaces.filter { !$0.windows.isEmpty }.map { String($0.index) }.joined(separator: ", ")
@@ -225,7 +262,7 @@ final class SpaceIndicator: NSObject {
     /// Diameter of the dot drawn for an empty Space.
     static let dotSize: CGFloat = 5
 
-    static func makeImage(spaces: [SpaceInfo]) -> (image: NSImage, slots: [(minX: CGFloat, maxX: CGFloat, index: Int)]) {
+    static func makeImage(spaces: [SpaceInfo]) -> NSImage {
         let height = max(NSStatusBar.system.thickness, tileHeight + 2)
         var slots: [(minX: CGFloat, maxX: CGFloat, index: Int)] = []
         var x: CGFloat = 0
@@ -272,24 +309,72 @@ final class SpaceIndicator: NSObject {
             return true
         }
         image.isTemplate = true
-        return (image, slots)
+        return image
     }
 
-    // MARK: Clicks
+    // MARK: Menu
 
-    @objc private func clicked(_ sender: NSStatusBarButton) {
-        guard let event = NSApp.currentEvent else { return }
-        let point = sender.convert(event.locationInWindow, from: nil)
-        let originX = (sender.bounds.width - imageWidth) / 2
-        let x = point.x - originX
-        guard let slot = slots.first(where: { x >= $0.minX && x < $0.maxX }) else { return }
-        if spaces.first(where: { $0.index == slot.index })?.hasFocus == true { return }
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        guard let current = yabai.querySpaces(), !current.isEmpty else {
+            let item = NSMenuItem(title: "yabai is not running", action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            menu.addItem(item)
+            return
+        }
+        let summaries = SpaceSummary.build(spaces: current, windows: yabai.queryWindows())
+        for (offset, summary) in summaries.enumerated() {
+            if offset > 0 && summary.space.display != summaries[offset - 1].space.display {
+                menu.addItem(.separator())
+            }
+            menu.addItem(menuItem(for: summary))
+        }
+    }
 
+    private func menuItem(for summary: SpaceSummary) -> NSMenuItem {
+        let item = NSMenuItem(title: "", action: #selector(focusSpace(_:)), keyEquivalent: "")
+        item.target = self
+        item.tag = summary.space.index
+        item.state = summary.space.hasFocus ? .on : .off
+
+        let title = NSMutableAttributedString(
+            string: "\(summary.space.index)   ",
+            attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .bold)])
+        if summary.apps.isEmpty {
+            title.append(NSAttributedString(string: "Empty", attributes: [
+                .font: NSFont.menuFont(ofSize: 13), .foregroundColor: NSColor.secondaryLabelColor]))
+        } else {
+            title.append(NSAttributedString(string: summary.appText, attributes: [.font: NSFont.menuFont(ofSize: 13)]))
+        }
+        item.attributedTitle = title
+
+        // The icon of the app with the most windows; a blank keeps rows aligned.
+        let icon = summary.apps.first.flatMap { NSRunningApplication(processIdentifier: $0.pid)?.icon }
+            ?? NSImage(size: NSSize(width: 16, height: 16))
+        let sized = icon.copy() as? NSImage ?? icon
+        sized.size = NSSize(width: 16, height: 16)
+        item.image = sized
+        return item
+    }
+
+    @objc private func focusSpace(_ sender: NSMenuItem) {
+        let index = sender.tag
         workQueue.async { [weak self] in
-            _ = self?.yabai.run(["-m", "space", "--focus", String(slot.index)])
+            _ = self?.yabai.run(["-m", "space", "--focus", String(index)])
             DispatchQueue.main.async { self?.refresh() }
         }
     }
+}
+
+// Debug: `artifactcat-spaces --print-menu` prints the menu rows and exits.
+if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--print-menu" {
+    let client = YabaiClient()
+    guard let spaces = client.querySpaces() else { print("yabai is not running"); exit(1) }
+    for summary in SpaceSummary.build(spaces: spaces, windows: client.queryWindows()) {
+        let mark = summary.space.hasFocus ? "✓" : " "
+        print("\(mark) \(summary.space.index)   \(summary.apps.isEmpty ? "Empty" : summary.appText)")
+    }
+    exit(0)
 }
 
 // Debug: `artifactcat-spaces --render-png out.png` draws the current Spaces at
@@ -300,7 +385,7 @@ if arguments.count == 3 && arguments[1] == "--render-png" {
         FileHandle.standardError.write("yabai is not reachable\n".data(using: .utf8)!)
         exit(1)
     }
-    let source = SpaceIndicator.makeImage(spaces: spaces).image
+    let source = SpaceIndicator.makeImage(spaces: spaces)
     let scale: CGFloat = 4, pad: CGFloat = 6
     let w = (source.size.width + pad * 2) * scale, h = (source.size.height + pad * 2) * scale
     guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(w), pixelsHigh: Int(h * 2),
