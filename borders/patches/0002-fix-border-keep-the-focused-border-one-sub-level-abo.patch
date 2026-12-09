@@ -1,0 +1,45 @@
+From 8ee47b0bc861702917639df7d750e126a0fa7429 Mon Sep 17 00:00:00 2001
+From: Artifactcat <artifactcat@localhost>
+Date: Wed, 9 Dec 2026 22:00:12 +0700
+Subject: [PATCH 2/2] fix(border): keep the focused border one sub-level above
+ its window
+
+macOS raises the focused window to the top of its sub-level when its app
+activates, which happens after every Space switch and on clicks. Until
+the reorder event reaches borders, the window sits above its own border:
+it covers the border's inner half and its drop shadow dims the rest, so
+the border darkens for about three frames on every switch.
+
+Put the focused window's border one sub-level above the window. It stays
+above its window through those raises and below the next layer (yabai
+keeps tiled windows at sub-level -20 and floating ones at 0). Unfocused
+borders keep the window's sub-level, so a zoomed window still covers its
+siblings' borders.
+---
+ src/border.c | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/src/border.c b/src/border.c
+index 0c0a28e..25cad1c 100644
+--- a/src/border.c
++++ b/src/border.c
+@@ -195,6 +195,16 @@ void border_update_internal(struct border* border, struct settings* settings) {
+   int level = window_level(cid, border->target_wid);
+   int sub_level = window_sub_level(cid, border->target_wid);
+ 
++  // macOS raises the focused window to the top of its sub-level when its app
++  // activates (after every Space switch, on clicks). Until the reorder event
++  // reaches us, the window then sits above its own border, covers its inner
++  // half and its drop shadow dims the rest: the border visibly darkens for a
++  // few frames. One sub-level up keeps the focused border above its window
++  // through those raises while staying below the next layer (yabai puts
++  // tiled windows at -20 and floating ones at 0). Unfocused borders keep the
++  // window's sub-level, so a zoomed window still covers its siblings' borders.
++  if (border->focused) sub_level += 1;
++
+   if (!border->wid) {
+     border_create_window(border,
+                          frame,
+-- 
+2.56.0
+

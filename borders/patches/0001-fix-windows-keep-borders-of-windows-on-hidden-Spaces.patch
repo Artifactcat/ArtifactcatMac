@@ -1,7 +1,7 @@
 From e736abe0c524c90745ecfc527edf7a0536b3722f Mon Sep 17 00:00:00 2001
 From: Artifactcat <artifactcat@localhost>
 Date: Wed, 9 Dec 2026 21:52:34 +0700
-Subject: [PATCH] fix(windows): keep borders of windows on hidden Spaces
+Subject: [PATCH 1/2] fix(windows): keep borders of windows on hidden Spaces
  ordered in
 
 Leaving a Space hides its windows, and windows_window_hide ordered their

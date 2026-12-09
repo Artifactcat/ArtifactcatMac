@@ -211,7 +211,7 @@ Karabiner-Elements, and Raycast stay floating by design.
 Equal 12px inner and side/bottom gaps and a 7px top gap remain in effect.
 JankyBorders draws the colored 7px active/inactive outlines. It is a patched
 build (scripts/install-patched-borders.sh) so the outlines do not blink on
-Space switches; `brew list --versions borders` shows `1.9.0-artifactcat.1`.
+Space switches; `brew list --versions borders` shows `1.9.0-artifactcat.2`.
 
 ## Config locations
 

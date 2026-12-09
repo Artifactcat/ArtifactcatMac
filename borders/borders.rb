@@ -2,9 +2,10 @@
 # tap artifactcat/local, replacing @@PATCH_DIR@@.
 #
 # Upstream JankyBorders v1.9.0 (the felixkratz/formulae/borders release)
-# plus borders/patches: keeps borders of windows on hidden Spaces ordered in,
-# so borders do not blink on instant yabai Space switches
-# (FelixKratz/JankyBorders#79).
+# plus borders/patches, against flicker on instant yabai Space switches
+# (FelixKratz/JankyBorders#79): 0001 keeps borders of windows on hidden
+# Spaces ordered in; 0002 keeps the focused border one sub-level above its
+# window, so the window's raise and shadow do not dim it.
 class Borders < Formula
   PATCH_DIR = "@@PATCH_DIR@@".freeze
 
@@ -13,7 +14,7 @@ class Borders < Formula
   homepage "https://github.com/FelixKratz/JankyBorders"
   url "https://github.com/FelixKratz/JankyBorders/archive/refs/tags/v1.9.0.tar.gz"
   sha256 "70b5bff531b67a082cc0108d88a8355ba5e7c8326285533143c185efdf21769f"
-  version "1.9.0-artifactcat.1"
+  version "1.9.0-artifactcat.2"
   license "GPL-3.0-only"
 
   def install
