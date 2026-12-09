@@ -1,0 +1,49 @@
+From e736abe0c524c90745ecfc527edf7a0536b3722f Mon Sep 17 00:00:00 2001
+From: Artifactcat <artifactcat@localhost>
+Date: Wed, 9 Dec 2026 21:52:34 +0700
+Subject: [PATCH] fix(windows): keep borders of windows on hidden Spaces
+ ordered in
+
+Leaving a Space hides its windows, and windows_window_hide ordered their
+borders out. A border window lives on its target's Space and disappears
+with it anyway; ordering it out only meant that, when the Space was shown
+again, the window had no border until the space-change consistency check
+(20 ms later) or a later unhide ordered it back in. With instant Space
+switches (yabai's scripting addition) this made borders blink on every
+switch (FelixKratz/JankyBorders#79).
+
+Skip border_hide when the target's Space is no longer visible. A real
+hide (Cmd+H, minimize) happens while the Space is visible and still
+hides the border.
+---
+ src/windows.c | 14 +++++++++++++-
+ 1 file changed, 13 insertions(+), 1 deletion(-)
+
+diff --git a/src/windows.c b/src/windows.c
+index c2eb000..e72573b 100644
+--- a/src/windows.c
++++ b/src/windows.c
+@@ -199,7 +199,19 @@ void windows_window_move(struct table* windows, uint32_t wid) {
+ 
+ void windows_window_hide(struct table* windows, uint32_t wid) {
+   struct border* border = table_find(windows, &wid);
+-  if (border) border_hide(border);
++  if (!border) return;
++
++  // Leaving a Space hides its windows. The border window lives on the same
++  // Space and disappears with it, so keep it ordered in: ordering it out here
++  // leaves the window without a border for a few frames when the Space is
++  // shown again (until the space-change redraw), which flickers on instant
++  // (yabai scripting-addition) Space switches. A real hide (Cmd+H, minimize)
++  // happens while the Space is still visible and still hides the border.
++  if (!border->sticky && !is_space_visible(border->cid, border->sid)) {
++    debug("Window Hide on a hidden Space, keeping border: %d\n", wid);
++    return;
++  }
++  border_hide(border);
+ }
+ 
+ void windows_window_unhide(struct table* windows, uint32_t wid) {
+-- 
+2.56.0
+

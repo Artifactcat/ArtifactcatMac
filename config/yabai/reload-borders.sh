@@ -11,5 +11,7 @@ else
   exit 1
 fi
 
-# Restart the service so it rereads ~/.config/borders/bordersrc.
-"$BREW_BIN" services restart borders >/dev/null 2>&1
+# Restart the service so it rereads ~/.config/borders/bordersrc. Fully
+# qualified: the patched build lives in artifactcat/local, and a stock
+# felixkratz/formulae/borders may also be tapped.
+"$BREW_BIN" services restart artifactcat/local/borders >/dev/null 2>&1

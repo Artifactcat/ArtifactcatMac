@@ -39,6 +39,8 @@ partly disabling SIP for yabai's scripting addition.
   without a password; rerun after every yabai rebuild.
 - `scripts/install-patched-yabai.sh` — builds the patched yabai (see
   `yabai/yabai.rb` and `yabai/patches`).
+- `scripts/install-patched-borders.sh` — builds the patched JankyBorders
+  (see `borders/borders.rb` and `borders/patches`).
 - `scripts/install-space-indicator.sh` — builds and starts the menu bar
   Space indicator (`~/.local/bin/artifactcat-spaces`, LaunchAgent
   `com.artifactcat.space-indicator`).
@@ -54,7 +56,9 @@ partly disabling SIP for yabai's scripting addition.
   window hotkeys. Karabiner only supplies the Caps Lock Hyper key, the
   Caps+Tab layer, and the Caps+M macro, which skhd cannot do.
 - JankyBorders provides the focused/inactive colored window outlines; it is a
-  visual layer, not another window manager.
+  visual layer, not another window manager. It is a patched build (upstream
+  v1.9.0 plus `borders/patches`) that keeps borders steady on instant Space
+  switches instead of blinking (upstream issue #79).
 - Ghostty is transparent and uses native macOS blur.
 - New interactive zsh sessions keep the neofetch banner and add a monochrome
   three-row audio-reactive equalizer with 21 wider columns

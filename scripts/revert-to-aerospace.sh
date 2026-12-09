@@ -50,6 +50,14 @@ for path in "$HOME/Library/LaunchAgents/com.artifactcat.space-indicator.plist" \
   fi
 done
 
+# Swap the patched borders (artifactcat/local) back to the stock build: the
+# baseline Brewfile installs felixkratz/formulae/borders.
+BORDERS_RECEIPT="$(brew --prefix)/opt/borders/INSTALL_RECEIPT.json"
+if [ -f "$BORDERS_RECEIPT" ] && [ "$(/usr/bin/jq -r '.source.tap // ""' "$BORDERS_RECEIPT" 2>/dev/null)" = "artifactcat/local" ]; then
+  brew services stop artifactcat/local/borders >/dev/null 2>&1 || true
+  brew uninstall --formula artifactcat/local/borders || true
+fi
+
 for path in "$HOME/.config/yabai" "$HOME/.config/skhd"; do
   if [ -e "$path" ]; then
     mv "$path" "$BACKUP/$(basename "$path")"
@@ -76,10 +84,12 @@ if [ -f "$PRE_YABAI_BACKUP/AGENTS.md" ]; then
 fi
 
 # The baseline installer uninstalls yabai and untaps asmvik/formulae; drop
-# the formula trust and the local tap that held the patched yabai formula.
+# the formula trust and the local tap that held the patched yabai and
+# borders formulas.
 brew untrust --formula asmvik/formulae/yabai >/dev/null 2>&1 || true
 brew untrust --formula asmvik/formulae/skhd >/dev/null 2>&1 || true
 brew untrust --formula artifactcat/local/yabai >/dev/null 2>&1 || true
+brew untrust --formula artifactcat/local/borders >/dev/null 2>&1 || true
 if brew tap | grep -Fxq 'artifactcat/local'; then
   brew untap artifactcat/local >/dev/null 2>&1 || true
 fi

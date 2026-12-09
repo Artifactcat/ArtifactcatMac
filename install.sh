@@ -128,6 +128,10 @@ brew bundle --file="$ROOT/Brewfile"
 # built through the local Homebrew tap artifactcat/local.
 bash "$ROOT/scripts/install-patched-yabai.sh"
 
+# borders: upstream v1.9.0 plus the Space-switch blink fix in borders/patches,
+# built through the same local tap.
+bash "$ROOT/scripts/install-patched-borders.sh"
+
 if [ "$(uname -m)" = "arm64" ]; then
   if ! brew list --cask raycast >/dev/null 2>&1; then
     brew install --cask raycast
@@ -159,7 +163,8 @@ chmod +x \
   "$HOME/.config/yabai/yabairc" \
   "$HOME"/.config/yabai/*.sh
 
-brew services restart borders
+# Fully qualified: a stock felixkratz/formulae/borders may also be tapped.
+brew services restart artifactcat/local/borders
 yabai --restart-service >/dev/null 2>&1 || yabai --start-service
 skhd --restart-service >/dev/null 2>&1 || skhd --start-service
 open -a Karabiner-Elements || true
