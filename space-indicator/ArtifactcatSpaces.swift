@@ -179,15 +179,27 @@ final class SpaceIndicator: NSObject, NSMenuDelegate {
         let active = reader.read()
         if active == lastActiveSpace || active == 0 { return }
         lastActiveSpace = active
-        if spaces.contains(where: { $0.id == active }) {
-            spaces = spaces.map { space in
-                var space = space
-                space.hasFocus = space.id == active
-                return space
-            }
+        let updated = withWindowServerFocus(spaces)
+        if updated != spaces {
+            spaces = updated
             render()
         }
         refresh()
+    }
+
+    /// yabai updates its focused Space only when macOS announces the switch,
+    /// 70-150 ms late, so a query can still report the old Space after the
+    /// window server has switched. The window server decides the focus; yabai
+    /// supplies the Space list and windows. Falls back to yabai's focus when
+    /// the active id is not one of yabai's Spaces.
+    private func withWindowServerFocus(_ list: [SpaceInfo]) -> [SpaceInfo] {
+        guard let active = activeSpaceReader?.read(), active != 0,
+              list.contains(where: { $0.id == active }) else { return list }
+        return list.map { space in
+            var space = space
+            space.hasFocus = space.id == active
+            return space
+        }
     }
 
     // MARK: Data
@@ -211,7 +223,8 @@ final class SpaceIndicator: NSObject, NSMenuDelegate {
                         self.refresh()
                     }
                 }
-                if let result = result {
+                if let queried = result {
+                    let result = self.withWindowServerFocus(queried)
                     if result != self.spaces || self.statusItem.button?.image == nil {
                         self.spaces = result
                         self.render()
@@ -322,7 +335,7 @@ final class SpaceIndicator: NSObject, NSMenuDelegate {
             menu.addItem(item)
             return
         }
-        let summaries = SpaceSummary.build(spaces: current, windows: yabai.queryWindows())
+        let summaries = SpaceSummary.build(spaces: withWindowServerFocus(current), windows: yabai.queryWindows())
         for (offset, summary) in summaries.enumerated() {
             if offset > 0 && summary.space.display != summaries[offset - 1].space.display {
                 menu.addItem(.separator())
@@ -365,6 +378,10 @@ final class SpaceIndicator: NSObject, NSMenuDelegate {
         }
     }
 }
+
+// yabai signals poke every process with this name; a debug run must not die
+// from SIGUSR1 (the indicator handles it through a dispatch source).
+signal(SIGUSR1, SIG_IGN)
 
 // Debug: `artifactcat-spaces --print-menu` prints the menu rows and exits.
 if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--print-menu" {
