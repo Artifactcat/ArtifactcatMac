@@ -1,4 +1,4 @@
-# Artifactdog's macOS setup
+# Artifactcat's macOS setup
 
 A reproducible Linux-style macOS rice built around AeroSpace, JankyBorders,
 Ghostty, Karabiner-Elements, and the native macOS menu bar.
@@ -31,6 +31,8 @@ macOS permissions and enabling the Karabiner Hyper-key rule.
   live CAVA equalizer used by new interactive zsh sessions.
 - `scripts/install-allow-helper.sh` — installs the `allow` zsh alias for
   removing the download quarantine marker from a trusted app.
+- `scripts/restore-dock.sh` — restores a visible Dock if auto-hide has made it
+  appear missing.
 - `Brewfile` — the Homebrew dependencies used by `install.sh`.
 
 ## Design choices

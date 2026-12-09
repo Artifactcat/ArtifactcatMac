@@ -2,10 +2,10 @@
 set -euo pipefail
 
 ZSHRC="$HOME/.zshrc"
-CONFIG_DIR="$HOME/.config/artifactdog"
+CONFIG_DIR="$HOME/.config/artifactcat"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-MARKER_START='# >>> Artifactdog allow helper >>>'
-MARKER_END='# <<< Artifactdog allow helper <<<'
+MARKER_START='# >>> Artifactcat allow helper >>>'
+MARKER_END='# <<< Artifactcat allow helper <<<'
 
 mkdir -p "$CONFIG_DIR"
 if [ ! -f "$ZSHRC" ]; then
@@ -21,7 +21,7 @@ fi
 if ! grep -Fq "$MARKER_START" "$ZSHRC"; then
   backup="$CONFIG_DIR/zshrc-backup-$STAMP"
   cp "$ZSHRC" "$backup"
-  temp_file="$(mktemp "${TMPDIR:-/tmp}/artifactdog-zshrc.XXXXXX")"
+  temp_file="$(mktemp "${TMPDIR:-/tmp}/artifactcat-zshrc.XXXXXX")"
   cleanup() {
     rm -f "$temp_file"
   }
@@ -37,4 +37,4 @@ if ! grep -Fq "$MARKER_START" "$ZSHRC"; then
   mv "$temp_file" "$ZSHRC"
 fi
 
-echo "Installed the Artifactdog allow alias in $ZSHRC."
+echo "Installed the Artifactcat allow alias in $ZSHRC."

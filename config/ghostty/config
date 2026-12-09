@@ -1,4 +1,4 @@
-# Artifactdog's macOS setup — transparent Ghostty terminal
+# Artifactcat's macOS setup — transparent Ghostty terminal
 #
 # Ghostty applies opacity to the terminal background and uses native macOS
 # blur. Native fullscreen intentionally becomes opaque on macOS.

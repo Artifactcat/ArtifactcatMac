@@ -1,4 +1,4 @@
-# Artifactdog terminal equalizer — real CoreAudio system-output spectrum.
+# Artifactcat terminal equalizer — real CoreAudio system-output spectrum.
 # macOS 14.2+ can expose the system mix through a CoreAudio tap, so no
 # BlackHole/loopback device is required.
 

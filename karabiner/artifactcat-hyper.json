@@ -1,0 +1,163 @@
+{
+  "title": "Artifactcat Hyper Key",
+  "rules": [
+    {
+      "description": "Caps Lock → Hyper (Control + Option + Command)",
+      "manipulators": [
+        {
+          "type": "basic",
+          "from": {
+            "key_code": "caps_lock",
+            "modifiers": {
+              "optional": [
+                "any"
+              ]
+            }
+          },
+          "to": [
+            {
+              "set_variable": {
+                "name": "artifactcat_caps_held",
+                "value": 1
+              }
+            },
+            {
+              "key_code": "left_control",
+              "modifiers": [
+                "left_option",
+                "left_command"
+              ]
+            }
+          ],
+          "to_after_key_up": [
+            {
+              "set_variable": {
+                "name": "artifactcat_caps_held",
+                "value": 0
+              }
+            }
+          ]
+        },
+        {
+          "type": "basic",
+          "description": "Caps Lock + Tab → Shift layer (hold Caps first)",
+          "from": {
+            "key_code": "tab",
+            "modifiers": {
+              "optional": [
+                "any"
+              ]
+            }
+          },
+          "conditions": [
+            {
+              "type": "variable_if",
+              "name": "artifactcat_caps_held",
+              "value": 1
+            }
+          ],
+          "to": [
+            {
+              "key_code": "left_shift"
+            }
+          ],
+          "to_after_key_up": [
+            {
+              "key_code": "left_shift"
+            }
+          ]
+        },
+        {
+          "type": "basic",
+          "description": "Physical Caps Lock + M → type meow (en)",
+          "from": {
+            "key_code": "m",
+            "modifiers": {
+              "mandatory": [
+                "control",
+                "option",
+                "command"
+              ]
+            }
+          },
+          "conditions": [
+            {
+              "type": "variable_if",
+              "name": "artifactcat_caps_held",
+              "value": 1
+            },
+            {
+              "type": "input_source_if",
+              "input_sources": [
+                {
+                  "language": "^en$"
+                }
+              ]
+            }
+          ],
+          "to": [
+            {
+              "key_code": "m",
+              "repeat": false
+            },
+            {
+              "key_code": "e",
+              "repeat": false
+            },
+            {
+              "key_code": "o",
+              "repeat": false
+            },
+            {
+              "key_code": "w",
+              "repeat": false
+            }
+          ]
+        },
+        {
+          "type": "basic",
+          "description": "Physical Caps Lock + M → type мяу (ru)",
+          "from": {
+            "key_code": "m",
+            "modifiers": {
+              "mandatory": [
+                "control",
+                "option",
+                "command"
+              ]
+            }
+          },
+          "conditions": [
+            {
+              "type": "variable_if",
+              "name": "artifactcat_caps_held",
+              "value": 1
+            },
+            {
+              "type": "input_source_if",
+              "input_sources": [
+                {
+                  "language": "^ru$"
+                }
+              ]
+            }
+          ],
+          "to": [
+            {
+              "key_code": "v",
+              "repeat": false
+            },
+            {
+              "key_code": "z",
+              "repeat": false
+            },
+            {
+              "key_code": "e",
+              "repeat": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

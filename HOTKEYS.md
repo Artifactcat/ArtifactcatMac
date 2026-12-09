@@ -1,4 +1,4 @@
-# Artifactdog's macOS setup — hotkeys
+# Artifactcat's macOS setup — hotkeys
 
 Keep **Caps Lock** held while pressing the second key. Karabiner turns Caps
 Lock into the Hyper modifier:
@@ -7,6 +7,10 @@ Lock into the Hyper modifier:
 
 AeroSpace owns tiling, focus, workspaces, and these bindings. The native macOS
 menu bar remains enabled. Raycast keeps its own **Caps + Space** binding.
+
+Caps + M types `meow` with the English input source and `мяу` with the
+standard Russian input source. Hold Caps first; the Tab/Shift layer is excluded.
+Other input languages do not activate this text macro.
 
 The separate **Globe/Fn** key remains a macOS input-source switch; it is not
 part of the Caps Lock Hyper modifier.
@@ -27,6 +31,7 @@ original Caps+Shift combinations remain available as an alternate path.
 | **Caps + Enter** | Open a new Ghostty window with smart alternating BSP placement |
 | **Caps + N** | Open a new Finder window at the home folder |
 | **Caps + Space** | Open Raycast (Raycast-owned binding) |
+| **Caps + M** | Type `meow` in English / `мяу` in Russian (Karabiner-owned; no Enter) |
 
 W is the normal close action. When it closes an app's last known window,
 AeroSpace also quits that app, preventing headless terminal processes from

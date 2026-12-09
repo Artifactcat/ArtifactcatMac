@@ -10,7 +10,7 @@ AGENTS.md
 ._*
 
 # Backups created by install.sh
-artifactdog-macos-setup-backup-*/
+artifactcat-macos-setup-backup-*/
 
 # Machine-local overrides and secrets
 .env

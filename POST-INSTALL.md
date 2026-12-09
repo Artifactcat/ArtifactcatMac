@@ -1,4 +1,4 @@
-# Artifactdog's macOS setup — install and finish
+# Artifactcat's macOS setup — install and finish
 
 For the compact everyday reference, see [HOTKEYS.md](HOTKEYS.md). For the
 one-command install, see [README.md](README.md).
@@ -94,6 +94,19 @@ for that app bundle. It does not make an untrusted, damaged, unsigned, or
 malicious app safe, and it does not grant Accessibility, Automation, Full Disk
 Access, or other Privacy & Security permissions.
 
+### Restore a hidden Dock
+
+The Dock is a native macOS service. If it appears missing because auto-hide is
+enabled, run:
+
+```bash
+bash scripts/restore-dock.sh
+```
+
+This changes only Dock auto-hide and restarts the Dock process. `Dock Extra
+(Ghostty.app)` in Activity Monitor is a normal Ghostty helper and is not the
+Dock itself.
+
 ## 5. Verify the setup
 
 ```bash
@@ -138,10 +151,10 @@ The installer applies these project files to the live setup:
 ~/.config/borders/bordersrc
 ~/.config/cava/config
 ~/.config/ghostty/config
-~/.config/karabiner/assets/complex_modifications/artifactdog-hyper.json
-~/.config/artifactdog/terminal-equalizer.zsh
-~/.local/bin/artifactdog-terminal-banner
-~/.zshrc (Artifactdog allow helper section)
+~/.config/karabiner/assets/complex_modifications/artifactcat-hyper.json
+~/.config/artifactcat/terminal-equalizer.zsh
+~/.local/bin/artifactcat-terminal-banner
+~/.zshrc (Artifactcat allow helper section)
 ```
 
 AeroSpace handles tiling, focus, workspaces, and hotkeys. JankyBorders is a

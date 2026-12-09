@@ -3,18 +3,18 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-CONFIG_DIR="$HOME/.config/artifactdog"
+CONFIG_DIR="$HOME/.config/artifactcat"
 CAVA_CONFIG_DIR="$HOME/.config/cava"
 BIN_DIR="$HOME/.local/bin"
 ZSHRC="$HOME/.zshrc"
-MARKER_START='# >>> Artifactdog terminal banner >>>'
-MARKER_END='# <<< Artifactdog terminal banner <<<'
+MARKER_START='# >>> Artifactcat terminal banner >>>'
+MARKER_END='# <<< Artifactcat terminal banner <<<'
 
 mkdir -p "$CONFIG_DIR" "$CAVA_CONFIG_DIR" "$BIN_DIR"
-cp "$ROOT/config/zsh/artifactdog-terminal-equalizer.zsh" "$CONFIG_DIR/terminal-equalizer.zsh"
+cp "$ROOT/config/zsh/artifactcat-terminal-equalizer.zsh" "$CONFIG_DIR/terminal-equalizer.zsh"
 cp "$ROOT/config/cava/config" "$CAVA_CONFIG_DIR/config"
-cp "$ROOT/config/bin/artifactdog-terminal-banner" "$BIN_DIR/artifactdog-terminal-banner"
-chmod +x "$BIN_DIR/artifactdog-terminal-banner"
+cp "$ROOT/config/bin/artifactcat-terminal-banner" "$BIN_DIR/artifactcat-terminal-banner"
+chmod +x "$BIN_DIR/artifactcat-terminal-banner"
 
 if [ ! -f "$ZSHRC" ]; then
   touch "$ZSHRC"
@@ -27,7 +27,7 @@ if grep -Fq "$MARKER_START" "$ZSHRC" || grep -Fxq 'neofetch' "$ZSHRC"; then
 fi
 
 if [ -n "$backup" ] || ! grep -Fq "$MARKER_START" "$ZSHRC"; then
-  temp_file="$(mktemp "${TMPDIR:-/tmp}/artifactdog-zshrc.XXXXXX")"
+  temp_file="$(mktemp "${TMPDIR:-/tmp}/artifactcat-zshrc.XXXXXX")"
   cleanup() {
     rm -f "$temp_file"
   }
@@ -38,8 +38,8 @@ if [ -n "$backup" ] || ! grep -Fq "$MARKER_START" "$ZSHRC"; then
     $0 == start {
       print start
       print "if [[ -o interactive && -t 1 ]]; then"
-      print "  \"$HOME/.local/bin/artifactdog-terminal-banner\""
-      print "  source \"$HOME/.config/artifactdog/terminal-equalizer.zsh\""
+      print "  \"$HOME/.local/bin/artifactcat-terminal-banner\""
+      print "  source \"$HOME/.config/artifactcat/terminal-equalizer.zsh\""
       print "fi"
       in_block = 1
       found = 1
@@ -52,8 +52,8 @@ if [ -n "$backup" ] || ! grep -Fq "$MARKER_START" "$ZSHRC"; then
         print ""
         print start
         print "if [[ -o interactive && -t 1 ]]; then"
-        print "  \"$HOME/.local/bin/artifactdog-terminal-banner\""
-        print "  source \"$HOME/.config/artifactdog/terminal-equalizer.zsh\""
+        print "  \"$HOME/.local/bin/artifactcat-terminal-banner\""
+        print "  source \"$HOME/.config/artifactcat/terminal-equalizer.zsh\""
         print "fi"
         print end
       }
@@ -62,4 +62,4 @@ if [ -n "$backup" ] || ! grep -Fq "$MARKER_START" "$ZSHRC"; then
   mv "$temp_file" "$ZSHRC"
 fi
 
-echo "Installed Artifactdog terminal banner configuration."
+echo "Installed Artifactcat terminal banner configuration."

@@ -11,7 +11,7 @@ else
   exit 1
 fi
 
-LOCK_DIR="${TMPDIR:-/tmp}/artifactdog-aerospace-ghostty.lock"
+LOCK_DIR="${TMPDIR:-/tmp}/artifactcat-aerospace-ghostty.lock"
 deadline="$(($(date +%s) + 3))"
 
 # A rapid Caps+Enter burst must not let multiple launches observe the same

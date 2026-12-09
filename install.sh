@@ -13,7 +13,7 @@ fi
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-BACKUP="$HOME/.config/artifactdog-macos-setup-backup-$STAMP"
+BACKUP="$HOME/.config/artifactcat-macos-setup-backup-$STAMP"
 UID_VALUE="$(id -u)"
 mkdir -p "$BACKUP"
 
@@ -76,6 +76,34 @@ backup_and_remove "$HOME/Library/LaunchAgents/com.koekeishiya.skhd.plist" com.ko
 backup_and_remove "$HOME/Library/LaunchAgents/com.artifactdog.macos-setup.space-indicator.plist" com.artifactdog.macos-setup.space-indicator.plist
 backup_and_remove "$HOME/Library/Caches/artifactdog-space-indicator-swift" artifactdog-space-indicator-swift
 
+# Migrate an install made under the old Artifactdog name: the helper folder,
+# banner, Karabiner asset, enabled Karabiner rules and .zshrc blocks now use
+# Artifactcat. Each changed file is backed up first.
+if [ -d "$HOME/.config/artifactdog" ]; then
+  if [ -e "$HOME/.config/artifactcat" ]; then
+    backup_and_remove "$HOME/.config/artifactdog" artifactdog-config
+  else
+    echo "Moving $HOME/.config/artifactdog -> $HOME/.config/artifactcat"
+    mv "$HOME/.config/artifactdog" "$HOME/.config/artifactcat"
+  fi
+fi
+backup_and_remove "$HOME/.local/bin/artifactdog-terminal-banner" artifactdog-terminal-banner
+backup_and_remove "$HOME/.config/karabiner/assets/complex_modifications/artifactdog-hyper.json" artifactdog-hyper.json
+if [ -f "$HOME/.config/karabiner/karabiner.json" ] \
+  && grep -Fq 'artifactdog_caps_held' "$HOME/.config/karabiner/karabiner.json"; then
+  cp "$HOME/.config/karabiner/karabiner.json" "$BACKUP/karabiner.json"
+  sed -i '' 's/artifactdog_caps_held/artifactcat_caps_held/g' "$HOME/.config/karabiner/karabiner.json"
+fi
+if [ -f "$HOME/.zshrc" ] && grep -Fq '# >>> Artifactdog ' "$HOME/.zshrc"; then
+  cp "$HOME/.zshrc" "$BACKUP/zshrc"
+  sed -i '' \
+    -e 's/^# >>> Artifactdog /# >>> Artifactcat /' \
+    -e 's/^# <<< Artifactdog /# <<< Artifactcat /' \
+    -e 's#\.local/bin/artifactdog-terminal-banner#.local/bin/artifactcat-terminal-banner#' \
+    -e 's#\.config/artifactdog/terminal-equalizer\.zsh#.config/artifactcat/terminal-equalizer.zsh#' \
+    "$HOME/.zshrc"
+fi
+
 for formula in yabai skhd; do
   if brew list --formula "$formula" >/dev/null 2>&1; then
     brew uninstall --formula "$formula"
@@ -95,7 +123,7 @@ bash -n \
   "$ROOT"/config/aerospace/*.sh \
   "$ROOT/scripts/install-terminal-banner.sh" \
   "$ROOT/scripts/install-allow-helper.sh"
-zsh -n "$ROOT/config/zsh/artifactdog-terminal-equalizer.zsh"
+zsh -n "$ROOT/config/zsh/artifactcat-terminal-equalizer.zsh"
 brew bundle --file="$ROOT/Brewfile"
 
 if [ "$(uname -m)" = "arm64" ]; then
@@ -111,9 +139,9 @@ backup_and_copy_dir borders
 backup_and_copy_dir cava
 backup_and_copy_dir ghostty
 backup_and_copy_file \
-  "$ROOT/karabiner/artifactdog-hyper.json" \
-  "$HOME/.config/karabiner/assets/complex_modifications/artifactdog-hyper.json" \
-  artifactdog-hyper.json
+  "$ROOT/karabiner/artifactcat-hyper.json" \
+  "$HOME/.config/karabiner/assets/complex_modifications/artifactcat-hyper.json" \
+  artifactcat-hyper.json
 
 bash "$ROOT/scripts/install-terminal-banner.sh"
 bash "$ROOT/scripts/install-allow-helper.sh"
