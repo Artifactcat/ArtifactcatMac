@@ -1,8 +1,8 @@
 // Artifactcat Space indicator: a tiny native menu bar item for yabai.
 //
 // Shows every Space as its number; the focused Space is drawn as a filled
-// rounded tile, Spaces with windows as solid numbers, and empty Spaces as
-// outlined (hollow) numbers. Kept compact: 13 pt digits in 17 pt slots.
+// rounded tile, Spaces with windows as numbers, and empty Spaces as a round
+// dot. Kept compact: 13 pt digits in 17 pt slots.
 // Clicking a slot focuses that Space through yabai. Displays are
 // separated by a wider gap.
 //
@@ -222,8 +222,8 @@ final class SpaceIndicator: NSObject {
     static let displayGap: CGFloat = 8
     static let tileHeight: CGFloat = 17
     static let font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .bold)
-    /// Outline width for empty Spaces, as a percentage of the font size.
-    static let outlineWidth: CGFloat = 5
+    /// Diameter of the dot drawn for an empty Space.
+    static let dotSize: CGFloat = 5
 
     static func makeImage(spaces: [SpaceInfo]) -> (image: NSImage, slots: [(minX: CGFloat, maxX: CGFloat, index: Int)]) {
         let height = max(NSStatusBar.system.thickness, tileHeight + 2)
@@ -240,12 +240,14 @@ final class SpaceIndicator: NSObject {
             guard let context = NSGraphicsContext.current else { return false }
             for (space, slot) in zip(spaces, slots) {
                 let rect = NSRect(x: slot.minX, y: 0, width: slotWidth, height: height)
-                var attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.black]
                 if !space.hasFocus && space.windows.isEmpty {
-                    // Positive stroke width draws the outline only.
-                    attributes[.strokeWidth] = outlineWidth
-                    attributes[.strokeColor] = NSColor.black
+                    let dot = NSRect(x: rect.midX - dotSize / 2, y: rect.midY - dotSize / 2,
+                                     width: dotSize, height: dotSize)
+                    NSColor.black.setFill()
+                    NSBezierPath(ovalIn: dot).fill()
+                    continue
                 }
+                let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.black]
                 let text = NSAttributedString(string: "\(space.index)", attributes: attributes)
                 let size = text.size()
                 let textRect = NSRect(x: rect.midX - size.width / 2,
